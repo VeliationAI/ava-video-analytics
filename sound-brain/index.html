@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sound and the listening brain</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0c0e13;
+      --ink: #f2efe8;
+      --muted: #a39c90;
+      --line: #2c313c;
+      --panel: #161a22;
+      --down: #8ec4e0;
+      --down-bg: #1a2c38;
+      --path: #e0b36a;
+      --path-bg: #2c2418;
+      --speak: #c4b0d8;
+      --speak-bg: #2a2433;
+      --often: #e09a88;
+      --often-bg: #2e201c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 15px/1.45 "Segoe UI", sans-serif;
+    }
+    header, main, footer { width: min(1180px, calc(100% - 28px)); margin: 0 auto; }
+    header { padding: 22px 0 8px; }
+    h1 { font-size: 28px; line-height: 1.15; margin: 0 0 6px; font-weight: 680; }
+    header p { margin: 0; color: var(--muted); max-width: 68ch; }
+    .banner {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-left: 4px solid var(--down);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin: 14px 0;
+    }
+    .banner strong { font-weight: 680; }
+    .layout {
+      display: grid;
+      grid-template-columns: 280px 1fr 320px;
+      gap: 14px;
+      align-items: start;
+    }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px;
+    }
+    h2 {
+      margin: 2px 0 8px;
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .sounds { max-height: calc(100vh - 150px); overflow: auto; }
+    .group { margin: 12px 0 4px; color: var(--muted); font-size: 12px; }
+    .sound {
+      width: 100%;
+      text-align: left;
+      display: grid;
+      grid-template-columns: 42px 1fr;
+      gap: 2px 8px;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 7px 8px;
+      cursor: pointer;
+      font: inherit;
+      color: inherit;
+    }
+    .sound:hover { background: #222733; }
+    .sound[aria-pressed="true"] { border-color: #e0b36a; background: #241f18; }
+    .script { font-size: 18px; line-height: 1.2; }
+    .sound b { font-weight: 650; }
+    .ipa { color: var(--muted); font-size: 12px; }
+    .stage { position: relative; }
+    .viewer {
+      position: relative;
+      background: #10141c;
+      border-radius: 12px;
+      overflow: hidden;
+      aspect-ratio: 1 / 1.05;
+      max-height: 520px;
+    }
+    .viewer canvas { width: 100%; height: 100%; display: block; }
+    .glyph {
+      position: absolute;
+      left: 14px;
+      top: 10px;
+      color: #f4efe6;
+      font-size: 40px;
+      line-height: 1;
+      text-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+    }
+    .glyph small {
+      display: block;
+      margin-top: 4px;
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      opacity: 0.72;
+    }
+    .phases {
+      position: absolute;
+      right: 12px;
+      top: 12px;
+      display: flex;
+      gap: 6px;
+    }
+    .phases span {
+      color: #c9c3b8;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 99px;
+      padding: 3px 8px;
+      font-size: 12px;
+      background: rgba(0, 0, 0, 0.25);
+    }
+    .phases span.on { color: white; border-color: white; }
+    .bandbar {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 12px;
+      color: #e6e0d6;
+      font-size: 11px;
+      pointer-events: none;
+    }
+    .bandbar i {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 99px;
+      margin-right: 4px;
+    }
+    svg { width: 100%; height: auto; display: block; }
+    .hotspot {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      border: 1px solid var(--line);
+      background: #12151c;
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 3px 8px;
+      font: 12px/1.2 "Segoe UI", sans-serif;
+      cursor: pointer;
+      max-width: 42%;
+    }
+    .hotspot[data-state="down"] { background: var(--down); color: white; border-color: var(--down); }
+    .hotspot[data-state="speak"] { background: var(--speak-bg); border-color: var(--speak); color: var(--speak); }
+    .hotspot[data-state="often"] { background: var(--often-bg); border-color: var(--often); color: var(--often); }
+    .hotspot[data-state="path"] { background: var(--path-bg); border-color: var(--path); color: var(--path); }
+    .legend { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .legend span, .tag {
+      border-radius: 99px;
+      padding: 2px 8px;
+      font-size: 12px;
+      border: 1px solid var(--line);
+    }
+    .tag.down, .legend .down { background: var(--down-bg); color: var(--down); border-color: #2d5164; }
+    .tag.path, .legend .path { background: var(--path-bg); color: var(--path); border-color: #5c4a2c; }
+    .tag.speak, .legend .speak { background: var(--speak-bg); color: var(--speak); border-color: #4a3d5c; }
+    .tag.often, .legend .often { background: var(--often-bg); color: var(--often); border-color: #5c3a32; }
+    .deep { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; }
+    .deep button {
+      text-align: left;
+      background: #12151c;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 7px 8px;
+      font: inherit;
+      cursor: pointer;
+      color: inherit;
+    }
+    .deep button small { display: block; color: var(--muted); font-size: 12px; }
+    .deep button[data-state="down"] { background: var(--down-bg); border-color: #2d5164; }
+    .deep button[data-state="speak"] { background: var(--speak-bg); border-color: #4a3d5c; }
+    .deep button[data-state="often"] { background: var(--often-bg); border-color: #5c3a32; }
+    .deep button[data-state="path"] { background: var(--path-bg); border-color: #5c4a2c; }
+    .playbar { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+    button.primary, button.ghost {
+      border-radius: 9px;
+      padding: 7px 12px;
+      font: inherit;
+      cursor: pointer;
+    }
+    button.primary { background: #f2efe8; color: #12151c; border: 0; font-weight: 650; }
+    button.ghost { background: transparent; border: 1px solid var(--line); color: var(--ink); }
+    .lead { margin: 0 0 8px; }
+    .verse { font-size: 18px; line-height: 1.7; margin: 0 0 8px; }
+    .verse span { display: block; }
+    .verse span.now { color: var(--path); }
+    .effect {
+      border-top: 1px solid var(--line);
+      padding: 8px 0;
+    }
+    .effect b { font-weight: 650; }
+    .effect p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+    th, td { text-align: left; padding: 3px 4px; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+    a { color: var(--down); }
+    footer { padding: 16px 0 28px; color: var(--muted); font-size: 13px; }
+    .sources { display: grid; gap: 8px; }
+    .sources a { display: block; }
+    @media (max-width: 980px) {
+      .layout { grid-template-columns: 1fr; }
+      .sounds { max-height: 280px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Sound and the listening brain</h1>
+    <p>Click a sound. The view is the brain from above, split into a left and a right hemisphere. A, U, and M each change the color of the fibers. The five shlokas play as a slow chant, one line at a time.</p>
+  </header>
+  <main>
+    <div class="banner">
+      <strong>fMRI does not film neurons firing.</strong>
+      It measures a blood-oxygen change. In the open OM chanting study, 12 people, audible ॐ versus rest produced <em>no significant activation</em>. The significant result was deactivation: anterior cingulate, orbitofrontal cortex, hippocampus, parahippocampal gyrus, thalamus, insula, and the right amygdala were quieter. The control hiss “ssss” did not do that. The five shlokas are for listening and a calm routine. Chanting them is not evidence that a disease is cured.
+    </div>
+    <div class="layout">
+      <section class="panel sounds">
+        <h2>Sounds</h2>
+        <div id="list"></div>
+      </section>
+      <section class="panel">
+        <h2>While it plays</h2>
+        <div class="viewer" id="viewer">
+          <canvas id="head" width="640" height="680"></canvas>
+          <div class="glyph" id="glyph"><span id="glyph-mark">ॐ</span><small id="glyph-name">Click a sound</small></div>
+          <div class="phases" id="phases">
+            <span data-phase="a">A</span>
+            <span data-phase="u">U</span>
+            <span data-phase="m">M</span>
+          </div>
+          <div class="bandbar">
+            <span><i style="background:#3d82dc"></i>Theta</span>
+            <span><i style="background:#8a50c8"></i>Alpha</span>
+            <span><i style="background:#d45a9a"></i>Beta</span>
+            <span><i style="background:#e08932"></i>Gamma</span>
+          </div>
+        </div>
+        <div class="stage" id="stage" hidden></div>
+        <div class="legend">
+          <span class="down">Quieter in the OM study</span>
+          <span class="path">Hearing route</span>
+          <span class="speak">Sound-to-action</span>
+          <span class="often">Often in other open sets</span>
+        </div>
+        <div class="deep" id="deep"></div>
+      </section>
+      <section class="panel" id="detail">
+        <h2>What this sound does</h2>
+        <div class="playbar">
+          <button class="primary" id="play" type="button">Play</button>
+          <button class="ghost" id="stop" type="button">Stop</button>
+        </div>
+        <div id="card"></div>
+      </section>
+    </div>
+    <section class="panel" style="margin-top:14px">
+      <h2>Open data</h2>
+      <div class="sources" id="sources"></div>
+    </section>
+  </main>
+  <footer>
+    Synthesized tones stand in for the syllables, including the five shlokas, so the page does not ship a recording. Positions on the outline are a teaching map, not a slice from a person. The OM numbers are the published Talairach peaks. A chant is not a treatment.
+  </footer>
+  <script src="data.js"></script>
+  <script>
+    const regionById = Object.fromEntries(REGIONS.map((r) => [r.id, r]));
+    let current = SOUNDS[0];
+    let focusRegion = null;
+    let audioCtx = null;
+    let live = [];
+
+    function renderList() {
+      const root = document.getElementById("list");
+      root.replaceChildren();
+      let group = "";
+      SOUNDS.forEach((sound) => {
+        if (sound.group !== group) {
+          group = sound.group;
+          const label = document.createElement("div");
+          label.className = "group";
+          label.textContent = group;
+          root.appendChild(label);
+        }
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "sound";
+        btn.setAttribute("aria-pressed", String(sound === current));
+        btn.innerHTML = "<span class='script'>" + sound.script + "</span><b>" + sound.name + "</b><span></span><span class='ipa'>" + sound.ipa + "</span>";
+        btn.addEventListener("click", () => select(sound, true));
+        root.appendChild(btn);
+      });
+    }
+
+    function states() {
+      const map = {};
+      current.effects.forEach((effect) => {
+        const rank = { down: 4, often: 3, speak: 2, path: 1 };
+        if (!map[effect.region] || rank[effect.direction] > rank[map[effect.region]]) {
+          map[effect.region] = effect.direction;
+        }
+      });
+      return map;
+    }
+
+    function renderBrain() {
+      const map = states();
+      const deep = document.getElementById("deep");
+      deep.replaceChildren();
+      REGIONS.filter((region) => !region.surface).forEach((region) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.dataset.state = map[region.id] || "";
+        btn.innerHTML = "<b>" + region.name + "</b><small>" + region.place + "</small>";
+        btn.addEventListener("click", () => inspect(region.id));
+        deep.appendChild(btn);
+      });
+    }
+
+    function tag(direction) {
+      const labels = {
+        down: "Quieter, measured",
+        path: "Hearing route",
+        speak: "Sound-to-action",
+        often: "Other open data"
+      };
+      return "<span class='tag " + direction + "'>" + labels[direction] + "</span>";
+    }
+
+    function renderCard() {
+      const card = document.getElementById("card");
+      const peaks = current.id === "om" ? peakTable() : "";
+      const focused = focusRegion ? regionById[focusRegion] : null;
+      const effects = current.effects.filter((effect) => !focusRegion || effect.region === focusRegion);
+      const body = effects.length
+        ? effects.map((effect) => {
+          const region = regionById[effect.region];
+          const source = SOURCES[effect.source];
+          return "<div class='effect'><b>" + region.name + "</b> " + tag(effect.direction) +
+            "<p>" + effect.because + " <a href='" + source.url + "'>" + source.short + "</a></p></div>";
+        }).join("")
+        : "<p class='lead'>No extra cluster is on this page for rest. The OM result is a comparison against this condition.</p>";
+      const filter = focused
+        ? "<p class='lead'>Showing only <b>" + focused.name + "</b>. <button class='ghost' id='clear' type='button'>Show the whole sound</button></p>"
+        : "";
+      const verse = current.lines
+        ? "<p class='verse' id='verse'>" + current.lines.map((line, index) => "<span data-line='" + index + "'>" + line + "</span>").join("") + "</p>"
+        : "";
+      const meaning = current.meaning ? "<p class='lead'>" + current.meaning + "</p>" : "";
+      card.innerHTML = "<p class='lead'><b>" + current.script + " " + current.name + "</b> · " + current.ipa + "</p>" +
+        verse + meaning + "<p class='lead'>" + current.lead + "</p>" + filter + body + peaks;
+      const clear = document.getElementById("clear");
+      if (clear) clear.addEventListener("click", () => { focusRegion = null; renderCard(); });
+    }
+
+    function peakTable() {
+      const rows = OM_PEAKS.map((peak) =>
+        "<tr><td>" + peak[0] + "</td><td>" + peak[2] + "</td><td>" + peak[3] + "</td><td>" + peak[4] + "</td><td>" + peak[5] + "</td></tr>"
+      ).join("");
+      return "<h2>Table 1, deactivation versus rest</h2><table><thead><tr><th>Region</th><th>x</th><th>y</th><th>z</th><th>T</th></tr></thead><tbody>" +
+        rows + "</tbody></table><p class='lead'>Talairach peaks, family-wise error p &lt; 0.001. Activation columns were empty.</p>";
+    }
+
+    function renderSources() {
+      document.getElementById("sources").innerHTML = Object.values(SOURCES).map((source) =>
+        "<div><a href='" + source.url + "'>" + source.title + "</a><div>" + source.detail + "</div></div>"
+      ).join("");
+    }
+
+    function select(sound, playToo) {
+      current = sound;
+      focusRegion = null;
+      renderList();
+      renderBrain();
+      renderCard();
+      if (playToo) playCurrent();
+    }
+
+    function inspect(regionId) {
+      focusRegion = regionId;
+      renderCard();
+    }
+
+    function context() {
+      if (!audioCtx) audioCtx = new AudioContext();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    }
+
+    function stop() {
+      live.forEach((node) => { try { node.stop(); } catch (err) { /* already ended */ } });
+      live = [];
+      view = null;
+      cancelAnimationFrame(frame);
+      paint(0);
+    }
+
+    function env(ac, when, dur, peak) {
+      const gain = ac.createGain();
+      gain.gain.setValueAtTime(0.0001, when);
+      gain.gain.exponentialRampToValueAtTime(peak, when + 0.03);
+      gain.gain.setValueAtTime(peak, when + Math.max(0.05, dur - 0.08));
+      gain.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+      return gain;
+    }
+
+    function vowel(ac, when, dur, f1, f2, pitch) {
+      const osc = ac.createOscillator();
+      osc.type = "sawtooth";
+      osc.frequency.value = pitch || 132;
+      const out = env(ac, when, dur, 0.12);
+      [ [f1, 5, 0.75], [f2, 8, 0.4] ].forEach((spec) => {
+        const filter = ac.createBiquadFilter();
+        filter.type = "bandpass";
+        filter.frequency.value = spec[0];
+        filter.Q.value = spec[1];
+        const gain = ac.createGain();
+        gain.gain.value = spec[2];
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(out);
+      });
+      out.connect(ac.destination);
+      osc.start(when);
+      osc.stop(when + dur + 0.02);
+      live.push(osc);
+    }
+
+    function noise(ac, when, dur, highpass, peak) {
+      const length = Math.max(1, Math.floor(ac.sampleRate * dur));
+      const buffer = ac.createBuffer(1, length, ac.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < length; i += 1) data[i] = Math.random() * 2 - 1;
+      const source = ac.createBufferSource();
+      source.buffer = buffer;
+      const filter = ac.createBiquadFilter();
+      filter.type = "highpass";
+      filter.frequency.value = highpass;
+      const gain = env(ac, when, dur, peak);
+      source.connect(filter);
+      filter.connect(gain);
+      gain.connect(ac.destination);
+      source.start(when);
+      live.push(source);
+    }
+
+    const A_DUR = 1.35;
+    const U_DUR = 1.35;
+    const M_DUR = 2.3;
+    const SITES = [
+      ["Fp1", -0.28, 0.72], ["Fpz", 0, 0.8], ["Fp2", 0.28, 0.72],
+      ["F7", -0.7, 0.42], ["F3", -0.36, 0.42], ["Fz", 0, 0.46], ["F4", 0.36, 0.42], ["F8", 0.7, 0.42],
+      ["T7", -0.86, 0.02], ["C3", -0.4, 0.02], ["Cz", 0, 0.04], ["C4", 0.4, 0.02], ["T8", 0.86, 0.02],
+      ["P7", -0.68, -0.38], ["P3", -0.34, -0.4], ["Pz", 0, -0.42], ["P4", 0.34, -0.4], ["P8", 0.68, -0.38],
+      ["O1", -0.26, -0.72], ["Oz", 0, -0.78], ["O2", 0.26, -0.72]
+    ];
+    const BANDS = [
+      ["theta", [61, 130, 220]],
+      ["alpha", [138, 80, 200]],
+      ["beta", [212, 90, 154]],
+      ["gamma", [224, 137, 50]]
+    ];
+    let frame = 0;
+    let view = null;
+
+    function viewOf(sound) {
+      if (sound.view) return sound.view;
+      if (sound.id === "u" || sound.id === "o") return "u";
+      if (sound.id === "i" || sound.id === "e") return "i";
+      if (sound.id === "a" || sound.id === "aa") return "a";
+      if (sound.recipe === "ssss" || sound.recipe.indexOf("fric") === 0) return "hiss";
+      if (sound.recipe === "silence") return "rest";
+      if (sound.recipe === "music") return "music";
+      if (sound.recipe === "rhythm") return "rhythm";
+      if (sound.recipe === "knock") return "knock";
+      if (sound.recipe.indexOf("nasal") === 0) return "m";
+      return "a";
+    }
+
+    function durationOf(sound) {
+      if (sound.steps && sound.steps.length) {
+        return sound.steps.reduce((sum, step) => sum + step.dur, 0);
+      }
+      if (sound.view === "aum" || sound.recipe === "aum") return A_DUR + U_DUR + M_DUR;
+      if (sound.view === "a" && sound.recipe === "part-a") return A_DUR;
+      if (sound.view === "u" && sound.recipe === "part-u") return U_DUR;
+      if (sound.view === "m" && sound.recipe === "part-m") return M_DUR;
+      if (sound.recipe === "ssss") return 2.2;
+      if (sound.recipe === "music") return 1.8;
+      if (sound.recipe === "rhythm") return 1.15;
+      if (sound.recipe === "knock") return 0.4;
+      if (sound.recipe === "silence") return 1.4;
+      if (sound.recipe === "shanti") return 1.15;
+      if (sound.recipe === "ram") return 1.1;
+      const vowelMatch = /^vowel:\d+:\d+:([\d.]+)$/.exec(sound.recipe);
+      if (vowelMatch) return Number(vowelMatch[1]);
+      if (sound.recipe.indexOf("burst") === 0 || sound.recipe.indexOf("nasal") === 0) return 0.55;
+      if (sound.recipe.indexOf("fric") === 0) return 0.55;
+      return 1;
+    }
+
+    function powers(kind, site) {
+      const zone = site[0];
+      const mid = site.endsWith("z");
+      const side = site.endsWith("7") || site.endsWith("8");
+      if (kind === "m") return { theta: mid ? 1 : 0.12, alpha: mid ? 0.7 : 0.08, beta: 0.06, gamma: 0.04 };
+      if (kind === "u") return { theta: 0.1, alpha: 0.16, beta: zone === "F" ? 0.95 : 0.2, gamma: zone === "F" ? 0.45 : 0.08 };
+      if (kind === "i") return { theta: 0.1, alpha: 0.18, beta: side ? 0.9 : 0.32, gamma: side ? 0.85 : 0.2 };
+      if (kind === "hiss") return { theta: 0.05, alpha: 0.1, beta: side ? 0.55 : 0.15, gamma: side ? 0.95 : 0.28 };
+      if (kind === "rest") return { theta: 0.22, alpha: zone === "O" || zone === "P" ? 0.8 : 0.2, beta: 0.08, gamma: 0.04 };
+      if (kind === "music") return { theta: 0.2, alpha: side || zone === "T" ? 0.75 : 0.3, beta: 0.22, gamma: 0.12 };
+      if (kind === "rhythm") return { theta: 0.12, alpha: 0.18, beta: zone === "C" || zone === "F" ? 0.88 : 0.25, gamma: zone === "C" ? 0.35 : 0.1 };
+      if (kind === "knock") return { theta: 0.08, alpha: 0.12, beta: side ? 0.9 : 0.25, gamma: side ? 0.55 : 0.1 };
+      return { theta: 0.06, alpha: 0.1, beta: side ? 0.95 : 0.16, gamma: side ? 0.62 : 0.08 };
+    }
+
+    function phaseAt(mode, t) {
+      if (view && view.steps && view.steps.length) {
+        const steps = view.steps;
+        let cursor = 0;
+        for (let i = 0; i < steps.length; i += 1) {
+          if (t < cursor + steps[i].dur || i === steps.length - 1) {
+            return {
+              kind: steps[i].kind,
+              label: steps[i].label,
+              script: steps[i].script,
+              line: steps[i].line,
+              local: t - cursor,
+              dur: steps[i].dur
+            };
+          }
+          cursor += steps[i].dur;
+        }
+      }
+      if (mode === "aum") {
+        const steps = [
+          ["a", "A", "अ", A_DUR],
+          ["u", "U", "उ", U_DUR],
+          ["m", "M", "म्", M_DUR]
+        ];
+        let cursor = 0;
+        for (let i = 0; i < steps.length; i += 1) {
+          if (t < cursor + steps[i][3] || i === steps.length - 1) {
+            return { kind: steps[i][0], label: steps[i][1], script: steps[i][2], local: t - cursor, dur: steps[i][3] };
+          }
+          cursor += steps[i][3];
+        }
+      }
+      const names = { a: ["A", "अ"], u: ["U", "उ"], m: ["M", "म्"], i: ["I", "इ"], hiss: ["S", "स्"], rest: ["Rest", "—"], music: ["Tone", "♩"], rhythm: ["Beat", "⋅"], knock: ["Knock", "⌟"] };
+      const pair = names[mode] || [mode.toUpperCase(), "·"];
+      return { kind: mode, label: pair[0], script: pair[1], local: t, dur: view ? view.dur : 1 };
+    }
+
+    function edge(local, dur) {
+      const attack = Math.min(1, local / 0.12);
+      const release = Math.min(1, Math.max(0, dur - local) / 0.2);
+      return Math.max(0, Math.min(attack, release));
+    }
+
+    // Superior view of one cerebral hemisphere. y is anterior (nose at the top).
+    // The inner edge is the longitudinal fissure, so the two halves stay separate.
+    const RIGHT_HEMI = [
+      [0.075, 0.98], [0.22, 1.05], [0.42, 0.98], [0.60, 0.82],
+      [0.76, 0.60], [0.88, 0.34], [0.94, 0.08], [0.92, -0.16],
+      [0.82, -0.38], [0.66, -0.58], [0.46, -0.74], [0.28, -0.86],
+      [0.12, -0.92], [0.055, -0.84], [0.04, -0.52], [0.032, -0.16],
+      [0.03, 0.2], [0.038, 0.52], [0.05, 0.78], [0.075, 0.98]
+    ];
+    const LEFT_HEMI = RIGHT_HEMI.map((point) => [-point[0], point[1]]);
+    const SULCI = [
+      [[0.12, 0.55], [0.30, 0.40], [0.50, 0.16], [0.64, -0.02]],
+      [[0.14, 0.12], [0.34, -0.02], [0.54, -0.16], [0.70, -0.10]],
+      [[0.16, -0.28], [0.34, -0.42], [0.52, -0.5], [0.62, -0.4]]
+    ];
+
+    function mulberry32(seed) {
+      let a = seed >>> 0;
+      return () => {
+        a = (a + 0x6D2B79F5) >>> 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function pointInPoly(x, y, poly) {
+      let inside = false;
+      for (let i = 0, j = poly.length - 1; i < poly.length; j = i, i += 1) {
+        const xi = poly[i][0];
+        const yi = poly[i][1];
+        const xj = poly[j][0];
+        const yj = poly[j][1];
+        if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+      }
+      return inside;
+    }
+
+    function nearestSite(x, y) {
+      let best = SITES[0][0];
+      let bestD = Infinity;
+      SITES.forEach((site) => {
+        const dx = site[1] - x;
+        const dy = site[2] - y;
+        const d = dx * dx + dy * dy;
+        if (d < bestD) {
+          bestD = d;
+          best = site[0];
+        }
+      });
+      return best;
+    }
+
+    function growFibers(poly, sign, rand, fibers) {
+      for (let seed = 0; seed < 220; seed += 1) {
+        let x = 0;
+        let y = 0;
+        let placed = false;
+        for (let guard = 0; guard < 50; guard += 1) {
+          x = sign * (0.09 + rand() * 0.78);
+          y = -0.84 + rand() * 1.78;
+          if (pointInPoly(x, y, poly)) {
+            placed = true;
+            break;
+          }
+        }
+        if (!placed) continue;
+        const queue = [[x, y, rand() * Math.PI * 2, 0]];
+        let budget = 12 + Math.floor(rand() * 8);
+        while (queue.length && budget > 0) {
+          const node = queue.shift();
+          const len = 0.018 + rand() * 0.028;
+          const ang = node[2] + (rand() - 0.5) * 0.9;
+          const nx = node[0] + Math.cos(ang) * len;
+          const ny = node[1] + Math.sin(ang) * len;
+          if (!pointInPoly(nx, ny, poly)) continue;
+          budget -= 1;
+          fibers.push({
+            a: [node[0], node[1]],
+            b: [nx, ny],
+            gen: node[3],
+            site: nearestSite((node[0] + nx) / 2, (node[1] + ny) / 2)
+          });
+          queue.push([nx, ny, ang, node[3] + 1]);
+          if (rand() < 0.62 && node[3] < 6) queue.push([nx, ny, ang + (rand() < 0.5 ? 0.7 : -0.7), node[3] + 1]);
+        }
+      }
+    }
+
+    const FIBERS = [];
+    {
+      const rand = mulberry32(20261129);
+      growFibers(RIGHT_HEMI, 1, rand, FIBERS);
+      growFibers(LEFT_HEMI, -1, rand, FIBERS);
+    }
+
+    function tracePoly(ctx2, pts, map) {
+      const first = map(pts[0][0], pts[0][1]);
+      ctx2.moveTo(first[0], first[1]);
+      for (let i = 1; i < pts.length - 1; i += 1) {
+        const c = map(pts[i][0], pts[i][1]);
+        const n = map(pts[i + 1][0], pts[i + 1][1]);
+        ctx2.quadraticCurveTo(c[0], c[1], (c[0] + n[0]) / 2, (c[1] + n[1]) / 2);
+      }
+      ctx2.closePath();
+    }
+
+    function traceOpen(ctx2, pts, map) {
+      const first = map(pts[0][0], pts[0][1]);
+      ctx2.moveTo(first[0], first[1]);
+      for (let i = 1; i < pts.length - 1; i += 1) {
+        const c = map(pts[i][0], pts[i][1]);
+        const n = map(pts[i + 1][0], pts[i + 1][1]);
+        ctx2.quadraticCurveTo(c[0], c[1], (c[0] + n[0]) / 2, (c[1] + n[1]) / 2);
+      }
+      const last = map(pts[pts.length - 1][0], pts[pts.length - 1][1]);
+      ctx2.lineTo(last[0], last[1]);
+    }
+
+    function paint(t) {
+      const canvas = document.getElementById("head");
+      const box = canvas.parentElement.getBoundingClientRect();
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const w = Math.max(320, Math.floor(box.width));
+      const h = Math.max(340, Math.floor(box.height));
+      if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+        canvas.width = Math.floor(w * dpr);
+        canvas.height = Math.floor(h * dpr);
+      }
+      const ctx2 = canvas.getContext("2d");
+      ctx2.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx2.clearRect(0, 0, w, h);
+      ctx2.fillStyle = "#10141c";
+      ctx2.fillRect(0, 0, w, h);
+      const scale = Math.min(w, h) * 0.36;
+      const bx = w * 0.5;
+      const by = h * 0.44;
+      const map = (nx, ny) => [bx + nx * scale, by - ny * scale];
+      const playing = view && t >= 0 && t < view.dur + 0.05;
+      const phase = playing ? phaseAt(view.mode, Math.max(0, t)) : null;
+      const amount = phase ? edge(phase.local, phase.dur) : 0;
+      ctx2.beginPath();
+      tracePoly(ctx2, RIGHT_HEMI, map);
+      ctx2.fillStyle = "#141a24";
+      ctx2.fill();
+      ctx2.beginPath();
+      tracePoly(ctx2, LEFT_HEMI, map);
+      ctx2.fill();
+      ctx2.save();
+      ctx2.beginPath();
+      tracePoly(ctx2, RIGHT_HEMI, map);
+      tracePoly(ctx2, LEFT_HEMI, map);
+      ctx2.clip();
+      ctx2.lineCap = "round";
+      ctx2.lineJoin = "round";
+      ctx2.strokeStyle = "rgba(8, 12, 18, 0.55)";
+      ctx2.lineWidth = Math.max(1.1, scale * 0.014);
+      SULCI.forEach((curve) => {
+        ctx2.beginPath();
+        traceOpen(ctx2, curve, map);
+        ctx2.stroke();
+        ctx2.beginPath();
+        traceOpen(ctx2, curve.map((point) => [-point[0], point[1]]), map);
+        ctx2.stroke();
+      });
+      ctx2.globalCompositeOperation = "lighter";
+      FIBERS.forEach((seg) => {
+        let rgb = [70, 150, 186];
+        let alpha = 0.42;
+        if (phase) {
+          const level = powers(phase.kind, seg.site);
+          let best = null;
+          let bestN = 0;
+          BANDS.forEach((band) => {
+            if (level[band[0]] > bestN) {
+              bestN = level[band[0]];
+              best = band;
+            }
+          });
+          if (best && bestN >= 0.34) {
+            const breathe = 0.82 + 0.18 * Math.sin(t * 2.2 + seg.a[0] * 5 + seg.a[1]);
+            rgb = best[1];
+            alpha = Math.min(0.95, 0.2 + 0.75 * bestN * amount * breathe);
+          } else {
+            alpha = 0.07;
+          }
+        }
+        const p = map(seg.a[0], seg.a[1]);
+        const q = map(seg.b[0], seg.b[1]);
+        ctx2.strokeStyle = "rgba(" + rgb[0] + "," + rgb[1] + "," + rgb[2] + "," + alpha + ")";
+        ctx2.lineWidth = Math.max(0.45, (1.7 - seg.gen * 0.16) * (scale / 220));
+        ctx2.beginPath();
+        ctx2.moveTo(p[0], p[1]);
+        ctx2.lineTo(q[0], q[1]);
+        ctx2.stroke();
+      });
+      ctx2.restore();
+      ctx2.strokeStyle = "rgba(214, 220, 228, 0.55)";
+      ctx2.lineWidth = 1.6;
+      ctx2.beginPath();
+      tracePoly(ctx2, RIGHT_HEMI, map);
+      ctx2.stroke();
+      ctx2.beginPath();
+      tracePoly(ctx2, LEFT_HEMI, map);
+      ctx2.stroke();
+      ctx2.fillStyle = "rgba(226, 220, 210, 0.78)";
+      ctx2.font = "600 11px Segoe UI, sans-serif";
+      ctx2.textAlign = "center";
+      ctx2.fillText("LEFT", bx - scale * 0.48, by + scale * 1.08);
+      ctx2.fillText("RIGHT", bx + scale * 0.48, by + scale * 1.08);
+      const mark = document.getElementById("glyph-mark");
+      const name = document.getElementById("glyph-name");
+      if (phase) {
+        mark.textContent = phase.script;
+        name.textContent = phase.label;
+      } else if (!view) {
+        mark.textContent = current.script;
+        name.textContent = "Click a sound";
+      }
+      const phaseMarks = view && (view.mode === "aum" || view.mode === "a" || view.mode === "u" || view.mode === "m");
+      document.querySelectorAll("#phases span").forEach((node) => {
+        node.classList.toggle("on", Boolean(phaseMarks && phase) && node.dataset.phase === (phase && phase.kind));
+      });
+      document.querySelectorAll("#verse span").forEach((node) => {
+        node.classList.toggle("now", Boolean(phase) && node.dataset.line === String(phase.line));
+      });
+    }
+
+    function beginView(mode, dur) {
+      view = { mode: mode, started: performance.now(), dur: dur, steps: current.steps || null };
+      cancelAnimationFrame(frame);
+      const loop = () => {
+        if (!view) return;
+        const elapsed = (performance.now() - view.started) / 1000;
+        paint(elapsed);
+        if (elapsed < view.dur + 0.2) frame = requestAnimationFrame(loop);
+        else view = null;
+      };
+      frame = requestAnimationFrame(loop);
+    }
+
+    function playSteps(ac, t0, steps) {
+      let at = t0;
+      steps.forEach((step) => {
+        const dur = step.dur;
+        const pitch = step.pitch || 116;
+        if (step.tone === "burst") {
+          noise(ac, at, 0.04, (step.hp || 1600) * 0.55, 0.1);
+          vowel(ac, at + 0.03, Math.max(0.14, dur - 0.03), step.f1, step.f2, pitch);
+        } else if (step.tone === "fric") {
+          noise(ac, at, Math.min(0.16, dur * 0.4), step.hp || 3200, 0.04);
+          vowel(ac, at + 0.05, Math.max(0.14, dur - 0.05), step.f1, step.f2, pitch);
+        } else if (step.tone === "nasal") {
+          vowel(ac, at, dur, step.f1 || 250, step.f2 || 1080, pitch - 6);
+        } else if (step.tone === "vowel") {
+          vowel(ac, at, dur, step.f1, step.f2, pitch);
+        }
+        at += dur;
+      });
+    }
+
+    function playRecipe(recipe) {
+      const ac = context();
+      const t = ac.currentTime + 0.04;
+      if (recipe === "silence") return;
+      if (recipe === "chant" && current.steps) {
+        playSteps(ac, t, current.steps);
+        return;
+      }
+      if (recipe === "part-a") {
+        vowel(ac, t, A_DUR, 730, 1090, 130);
+        return;
+      }
+      if (recipe === "part-u") {
+        vowel(ac, t, U_DUR, 300, 870, 126);
+        return;
+      }
+      if (recipe === "part-m") {
+        vowel(ac, t, M_DUR, 250, 1080, 112);
+        return;
+      }
+      if (recipe === "aum" || recipe === "om") {
+        vowel(ac, t, A_DUR, 730, 1090, 130);
+        vowel(ac, t + A_DUR, U_DUR, 300, 870, 126);
+        vowel(ac, t + A_DUR + U_DUR, M_DUR, 250, 1080, 112);
+        return;
+      }
+      if (recipe === "ssss") {
+        noise(ac, t, 2.2, 4200, 0.08);
+        return;
+      }
+      if (recipe === "music") {
+        [262, 330, 392].forEach((freq) => {
+          const osc = ac.createOscillator();
+          osc.type = "sine";
+          osc.frequency.value = freq;
+          const gain = env(ac, t, 1.8, 0.06);
+          osc.connect(gain);
+          gain.connect(ac.destination);
+          osc.start(t);
+          osc.stop(t + 1.85);
+          live.push(osc);
+        });
+        return;
+      }
+      if (recipe === "rhythm") {
+        for (let i = 0; i < 4; i += 1) noise(ac, t + i * 0.28, 0.06, 200, 0.2);
+        return;
+      }
+      if (recipe === "knock") {
+        noise(ac, t, 0.09, 120, 0.25);
+        noise(ac, t + 0.22, 0.09, 120, 0.2);
+        return;
+      }
+      if (recipe === "shanti") {
+        noise(ac, t, 0.16, 2500, 0.07);
+        vowel(ac, t + 0.08, 0.42, 710, 1100, 132);
+        vowel(ac, t + 0.5, 0.22, 280, 1200, 128);
+        noise(ac, t + 0.72, 0.05, 4000, 0.08);
+        vowel(ac, t + 0.76, 0.36, 270, 2290, 140);
+        return;
+      }
+      if (recipe === "ram") {
+        vowel(ac, t, 0.16, 500, 1400, 136);
+        vowel(ac, t + 0.12, 0.5, 710, 1100, 132);
+        vowel(ac, t + 0.58, 0.45, 280, 1100, 120);
+        return;
+      }
+      const vowelMatch = /^vowel:(\d+):(\d+):([\d.]+)$/.exec(recipe);
+      if (vowelMatch) {
+        vowel(ac, t, Number(vowelMatch[3]), Number(vowelMatch[1]), Number(vowelMatch[2]));
+        return;
+      }
+      const burst = /^burst:(\d+):(\d+):(\d+)$/.exec(recipe);
+      if (burst) {
+        noise(ac, t, 0.045, Number(burst[1]) * 0.6, 0.16);
+        vowel(ac, t + 0.03, 0.42, Number(burst[2]), Number(burst[3]));
+        return;
+      }
+      const nasal = /^nasal:(\d+):(\d+)$/.exec(recipe);
+      if (nasal) {
+        vowel(ac, t, 0.28, 250, 1100, 120);
+        vowel(ac, t + 0.22, 0.4, Number(nasal[1]), Number(nasal[2]));
+        return;
+      }
+      const fric = /^fric:(\d+):(\d+):(\d+)$/.exec(recipe);
+      if (fric) {
+        noise(ac, t, 0.22, Number(fric[1]), 0.07);
+        vowel(ac, t + 0.16, 0.36, Number(fric[2]), Number(fric[3]));
+      }
+    }
+
+    function playCurrent() {
+      stop();
+      document.getElementById("play").textContent = current.recipe === "silence" ? "Rest" : "Play";
+      playRecipe(current.recipe);
+      beginView(viewOf(current), durationOf(current));
+    }
+
+    document.getElementById("play").addEventListener("click", playCurrent);
+    document.getElementById("stop").addEventListener("click", stop);
+    renderSources();
+    select(SOUNDS.find((sound) => sound.id === "om") || SOUNDS[0], false);
+    paint(0);
+  </script>
+</body>
+</html>
