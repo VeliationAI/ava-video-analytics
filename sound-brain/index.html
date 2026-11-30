@@ -199,8 +199,9 @@
     button.ghost { background: transparent; border: 1px solid var(--line); color: var(--ink); }
     .lead { margin: 0 0 8px; }
     .verse { font-size: 18px; line-height: 1.7; margin: 0 0 8px; }
-    .verse span { display: block; }
-    .verse span.now { color: var(--path); }
+    .verse > span, .verse .row { display: block; }
+    .verse .word { display: inline; margin-right: 0.35em; }
+    .verse span.now, .verse .word.now { color: var(--path); font-weight: 650; }
     .effect {
       border-top: 1px solid var(--line);
       padding: 8px 0;
@@ -358,9 +359,17 @@
       const filter = focused
         ? "<p class='lead'>Showing only <b>" + focused.name + "</b>. <button class='ghost' id='clear' type='button'>Show the whole sound</button></p>"
         : "";
-      const verse = current.lines
-        ? "<p class='verse' id='verse'>" + current.lines.map((line, index) => "<span data-line='" + index + "'>" + line + "</span>").join("") + "</p>"
-        : "";
+      const verse = current.words
+        ? "<p class='verse' id='verse'>" + current.words.reduce(function (rows, word, index) {
+          if (!rows[word.line]) rows[word.line] = [];
+          rows[word.line].push("<span class='word' data-word='" + index + "'>" + word.script + "</span>");
+          return rows;
+        }, []).filter(Boolean).map(function (parts) {
+          return "<span class='row'>" + parts.join(" ") + "</span>";
+        }).join("") + "</p>"
+        : current.lines
+          ? "<p class='verse' id='verse'>" + current.lines.map((line, index) => "<span data-line='" + index + "'>" + line + "</span>").join("") + "</p>"
+          : "";
       const meaning = current.meaning ? "<p class='lead'>" + current.meaning + "</p>" : "";
       card.innerHTML = "<p class='lead'><b>" + current.script + " " + current.name + "</b> · " + current.ipa + "</p>" +
         verse + meaning + "<p class='lead'>" + current.lead + "</p>" + filter + body + peaks;
@@ -667,6 +676,7 @@
               label: steps[i].label,
               script: steps[i].script,
               line: steps[i].line,
+              word: steps[i].word,
               local: t - cursor,
               dur: steps[i].dur
             };
@@ -913,28 +923,34 @@
       const name = document.getElementById("glyph-name");
       if (phase) {
         mark.textContent = phase.script;
+        mark.style.fontSize = phase.script && phase.script.length > 2 ? "26px" : "40px";
         name.textContent = phase.label;
       } else if (!view) {
         mark.textContent = current.script;
+        mark.style.fontSize = "40px";
         name.textContent = "Click a sound";
       }
       const phaseMarks = view && (view.mode === "aum" || view.mode === "a" || view.mode === "u" || view.mode === "m");
       document.querySelectorAll("#phases span").forEach((node) => {
         node.classList.toggle("on", Boolean(phaseMarks && phase) && node.dataset.phase === (phase && phase.kind));
       });
-      document.querySelectorAll("#verse span").forEach((node) => {
+      document.querySelectorAll("#verse [data-word]").forEach((node) => {
+        node.classList.toggle("now", Boolean(phase) && node.dataset.word === String(phase.word));
+      });
+      document.querySelectorAll("#verse [data-line]").forEach((node) => {
         node.classList.toggle("now", Boolean(phase) && node.dataset.line === String(phase.line));
       });
     }
 
     function beginView(mode, dur) {
-      view = { mode: mode, started: performance.now(), dur: dur, steps: current.steps || null };
+      view = { mode: mode, started: performance.now(), dur: dur, steps: current.steps || null, audio: chantAudio };
       cancelAnimationFrame(frame);
       const loop = () => {
         if (!view) return;
-        const elapsed = (performance.now() - view.started) / 1000;
+        const elapsed = view.audio && !view.audio.error ? view.audio.currentTime : (performance.now() - view.started) / 1000;
         paint(elapsed);
-        if (elapsed < view.dur + 0.2) frame = requestAnimationFrame(loop);
+        const finished = view.audio ? view.audio.ended : elapsed >= view.dur + 0.2;
+        if (!finished) frame = requestAnimationFrame(loop);
         else view = null;
       };
       frame = requestAnimationFrame(loop);
