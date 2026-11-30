@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.venv/
+
+# Official label tables are large and are downloaded, not vendored.
+ava/ava_v2.2.zip
+ava/annotations/ava_train_v2.2.csv
+ava/annotations/ava_val_v2.2.csv
+
+# Rendered movie frames. The source clips are copyrighted and stay local.
+ava/preview/*.mp4
+ava/preview/*.jpg
+ava/preview/play.html
