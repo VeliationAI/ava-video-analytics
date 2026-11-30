@@ -502,41 +502,24 @@
       steps.forEach((step, index) => {
         const dur = step.dur;
         const next = steps[index + 1];
-        const after = steps[index + 2];
         const prev = steps[index - 1];
         if (!step.tone || step.tone === "rest") {
-          ampEv.push({ t: at + Math.min(0.18, Math.max(0.05, dur * 0.4)), v: 0.0001 });
-          nzEv.push({ t: at + 0.04, v: 0 });
+          ampEv.push({ t: at + Math.min(0.22, Math.max(0.08, dur * 0.5)), v: 0.0001 });
           at += dur;
           return;
         }
+        const ends = !next || !next.tone || next.tone === "rest";
         let pitch = step.pitch || tonic;
-        if (opts.contour !== false) {
-          const ends = !next || next.tone === "rest";
-          const lifts = Boolean(next && next.tone !== "rest" && (!after || after.tone === "rest"));
-          pitch = ends ? tonic * 0.945 : lifts ? tonic * 1.03 : tonic;
-        }
-        const glide = Math.min(0.12, Math.max(0.04, dur * 0.4));
+        if (opts.contour !== false) pitch = ends ? tonic * 0.97 : tonic;
+        const glide = Math.min(0.2, Math.max(0.09, dur * 0.7));
         const second = step.f2 || 1400;
         pitchEv.push({ t: at + glide, v: pitch });
         f1Ev.push({ t: at + glide, v: step.f1 || 520 });
         f2Ev.push({ t: at + glide, v: second });
-        lowEv.push({ t: at + glide, v: second > 1800 ? 2800 : second < 980 ? 1400 : 2000 });
-        nasEv.push({ t: at + glide, v: step.tone === "nasal" ? 6 : 0 });
+        lowEv.push({ t: at + glide, v: second > 1800 ? 2600 : second < 980 ? 1500 : 2000 });
+        nasEv.push({ t: at + glide, v: step.tone === "nasal" ? 3 : 0 });
         const opening = !prev || !prev.tone || prev.tone === "rest";
-        if (opening) ampEv.push({ t: at + 0.11, v: level });
-        else if (step.tone === "burst") {
-          ampEv.push({ t: at + 0.03, v: level * 0.32 });
-          ampEv.push({ t: at + 0.1, v: level });
-        } else {
-          ampEv.push({ t: at + 0.04, v: level * 0.84 });
-          ampEv.push({ t: at + 0.11, v: level });
-        }
-        if (step.tone === "fric") {
-          nFrEv.push({ t: at + 0.04, v: step.hp > 4000 ? 2400 : step.hp > 1800 ? 1850 : 1000 });
-          nzEv.push({ t: at + 0.04, v: 0.055 });
-          nzEv.push({ t: at + Math.max(0.09, dur * 0.4), v: 0 });
-        } else nzEv.push({ t: at + 0.04, v: 0 });
+        if (opening) ampEv.push({ t: at + 0.14, v: level });
         at += dur;
       });
       ampEv.push({ t: end + 0.18, v: 0.0001 });
