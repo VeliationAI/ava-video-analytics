@@ -33,6 +33,8 @@ python -m http.server 8765
 
 Then open [http://127.0.0.1:8765/dashboard/](http://127.0.0.1:8765/dashboard/).
 
+The hosted desk is [https://ava-analysis-desk.onrender.com/](https://ava-analysis-desk.onrender.com/).
+
 ## Examples
 
 The first previews were 480p because that is the resolution of the AVA file mirror. These three are the same labels drawn on the higher-resolution YouTube copies.
