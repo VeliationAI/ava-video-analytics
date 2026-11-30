@@ -34,6 +34,8 @@ python -m http.server 8765
 
 Then open http://127.0.0.1:8765/sound-brain/
 
+The hosted page is https://sound-listening-brain.onrender.com/
+
 Click a sound and the brain plays with it, seen from above as a left and a right hemisphere. A, U, and M each have their own picture. ॐ runs the three in order. The five shlokas (Dhanvantari, Maha Mrityunjaya, Gayatri, Sarve bhavantu, Asato ma) play as a synthesized chant, and Daily pass runs a short form of the breath-then-four-mantras routine. Colors are EEG bands: theta blue, alpha purple, beta pink, gamma orange. The picture is a teaching animation timed to the syllable, not a recording from a person, and not a treatment.
 
 The tones are synthesized in the browser.

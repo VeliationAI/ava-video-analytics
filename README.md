@@ -35,6 +35,12 @@ Then open [http://127.0.0.1:8765/dashboard/](http://127.0.0.1:8765/dashboard/).
 
 The hosted desk is [https://ava-analysis-desk.onrender.com/](https://ava-analysis-desk.onrender.com/).
 
+## Sound and the listening brain
+
+`sound-brain/` is a separate page. It plays synthesized syllables and five Sanskrit shlokas on a top view of the two hemispheres. It is not part of the AVA census, and it is not a medical claim.
+
+The hosted page is [https://sound-listening-brain.onrender.com/](https://sound-listening-brain.onrender.com/).
+
 ## Examples
 
 The first previews were 480p because that is the resolution of the AVA file mirror. These three are the same labels drawn on the higher-resolution YouTube copies.
