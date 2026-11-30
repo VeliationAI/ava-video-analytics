@@ -24,7 +24,17 @@ The 10-second labeled preview and its stills are in `ava/preview/`. The full sou
 
 ## Examples
 
-[Play the overwhelming cut](ava/preview/overwhelming.mp4). Four crowded seconds from four different training clips, back to back. Every box is one person. The header is the count for that frame. The line along the bottom is the set of actions in the shot.
+The first previews were 480p because that is the resolution of the AVA file mirror. These three are the same labels drawn on the higher-resolution YouTube copies.
+
+[Play all three](ava/preview/hq-examples.mp4) · [1080p dance](ava/preview/hq-dance.mp4) · [720p crowd](ava/preview/hq-crowd.mp4) · [720p group](ava/preview/hq-group.mp4)
+
+![1080p dance scene, 14 people, 43 labels](ava/preview/hq-dance.jpg)
+
+![720p crowd, 9 people, 29 labels](ava/preview/hq-crowd.jpg)
+
+![720p market group, 11 people, 28 labels](ava/preview/hq-group.jpg)
+
+[Play the earlier 480p cut](ava/preview/overwhelming.mp4). Four crowded seconds from the low-resolution mirror, back to back. Every box is one person. The header is the count for that frame. The line along the bottom is the set of actions in the shot.
 
 A dinner where ten people are singing, clapping, and playing. One frame carries 38 action labels.
 
