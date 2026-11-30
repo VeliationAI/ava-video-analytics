@@ -24,25 +24,25 @@ The 10-second labeled preview and its stills are in `ava/preview/`. The full sou
 
 ## Examples
 
-Ten seconds from training clip `zlVkeKC6Ha8`, starting at 16:57. Each box is one person. The words are the actions marked for that second.
+[Play the overwhelming cut](ava/preview/overwhelming.mp4). Four crowded seconds from four different training clips, back to back. Every box is one person. The header is the count for that frame. The line along the bottom is the set of actions in the shot.
 
-[Play the labeled clip](ava/preview/ava_how_it_works.mp4) · [open it in a browser page](ava/preview/play.html)
+A dinner where ten people are singing, clapping, and playing. One frame carries 38 action labels.
 
-Start, t = 1,017 s. Left: sit, touch, listen, talk. Right: sit, eat, listen, watch.
+![Party scene with ten labeled people](ava/preview/party.jpg)
 
-![Two people at a table, labeled at 1017 seconds](ava/preview/frame_000.jpg)
+A card table. Eleven people, including play board game, bend/bow, and put down.
 
-Middle of the clip, t = 1,022 s. The pose stays. The social and object labels move.
+![Crowded card table with eleven labeled people](ava/preview/board-game.jpg)
 
-![Same two people at 1022 seconds](ava/preview/frame_040.jpg)
+A desert crowd: lie/sleep, crouch/kneel, ride, watch. Eleven people, 25 labels.
 
-Late in the clip, t = 1,023 s.
+![Desert crowd with eleven labeled people](ava/preview/ride.jpg)
 
-![Same two people at 1023 seconds](ava/preview/frame_048.jpg)
+Eight people in one grab. Stand, bend/bow, listen, and grab land on the same second.
 
-Last frame of the preview, t = 1,026.9 s.
+![Group of eight labeled people](ava/preview/group.jpg)
 
-![Last frame of the labeled preview](ava/preview/frame_079.jpg)
+The quieter two-person dinner, for comparison, is still here: [ava_how_it_works.mp4](ava/preview/ava_how_it_works.mp4). Individual scenes are also saved as [party.mp4](ava/preview/party.mp4), [board-game.mp4](ava/preview/board-game.mp4), [ride.mp4](ava/preview/ride.mp4), and [group.mp4](ava/preview/group.mp4).
 
 ## Reproduce the census
 
