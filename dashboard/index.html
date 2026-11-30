@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AVA analysis desk</title>
+  <style>
+    :root {
+      --bg: #101218;
+      --panel: #181b24;
+      --panel-2: #202431;
+      --line: #313646;
+      --text: #ece7dc;
+      --muted: #9b968c;
+      --amber: #e0a44a;
+      --amber-dim: #8a6424;
+      --green: #8fbfa8;
+      --blue: #9aafd4;
+      --danger: #e07a68;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font: 14px/1.4 "Segoe UI", sans-serif;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--line);
+    }
+    h1 { font-size: 18px; font-weight: 650; margin: 0; letter-spacing: 0.01em; }
+    header p { margin: 0; color: var(--muted); }
+    .shell {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 248px 1fr;
+    }
+    aside, .dock, .stats {
+      background: var(--panel);
+    }
+    aside {
+      border-right: 1px solid var(--line);
+      overflow: auto;
+      padding: 12px;
+    }
+    aside h2, .dock h2, .stats h2 {
+      margin: 14px 0 8px;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-weight: 650;
+    }
+    .dock h2 { margin: 2px 0 6px; }
+    aside h2:first-child { margin-top: 2px; }
+    .clip {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      color: var(--text);
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin-bottom: 4px;
+      cursor: pointer;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 2px 8px;
+    }
+    .clip:hover { background: var(--panel-2); }
+    .clip.active {
+      background: var(--panel-2);
+      border-color: var(--amber-dim);
+    }
+    .clip b { font-weight: 650; }
+    .clip span, .meta { color: var(--muted); font-size: 12px; }
+    .badge {
+      font-size: 11px;
+      color: #1a1408;
+      background: var(--amber);
+      border-radius: 99px;
+      padding: 2px 7px;
+      align-self: center;
+      font-weight: 700;
+    }
+    .badge.low { background: #6d727c; color: #f4f1ea; }
+    .main { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+    .stage-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 180px;
+      background: #050608;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+    }
+    .frame { position: relative; line-height: 0; }
+    canvas { background: #000; cursor: grab; touch-action: none; display: block; }
+    canvas.dragging { cursor: grabbing; }
+    .hud {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-left: auto;
+    }
+    .hud span {
+      background: #12141c;
+      border: 1px solid var(--line);
+      border-radius: 99px;
+      padding: 4px 8px;
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
+      color: var(--text);
+    }
+    .readout {
+      margin: 0;
+      padding: 4px 12px 0;
+      color: var(--muted);
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+    .dock {
+      border-top: 1px solid var(--line);
+      padding: 8px 12px 10px;
+      display: grid;
+      grid-template-columns: 1.1fr 1fr 0.95fr 0.9fr;
+      gap: 4px 14px;
+      max-height: 42vh;
+      overflow: auto;
+    }
+    .transport { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .transport input[type="range"] { flex: 1 0 100%; }
+    button, .seg button {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 7px 10px;
+      cursor: pointer;
+      font: inherit;
+    }
+    button:hover { border-color: #4a5162; }
+    button.primary { background: var(--amber); color: #1a1408; border-color: transparent; font-weight: 700; }
+    button[aria-pressed="true"] {
+      background: #3a2c16;
+      border-color: var(--amber);
+      color: var(--amber);
+    }
+    .time { color: var(--muted); font-variant-numeric: tabular-nums; min-width: 118px; }
+    input[type="range"] { width: 100%; accent-color: var(--amber); }
+    .row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+    label.slider { display: block; color: var(--muted); font-size: 12px; margin-bottom: 4px; }
+    .value { color: var(--text); font-variant-numeric: tabular-nums; }
+    .hint { color: var(--muted); font-size: 12px; margin: 4px 0 0; }
+    .stats { padding: 0 2px 8px; }
+    .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .kpi { background: var(--panel-2); border-radius: 8px; padding: 8px; }
+    .kpi b { display: block; font-size: 15px; font-variant-numeric: tabular-nums; }
+    .kpi span { color: var(--muted); font-size: 11px; }
+    .bar-row { display: grid; grid-template-columns: 92px 1fr 42px; gap: 6px; align-items: center; margin: 4px 0; font-size: 12px; }
+    .bar { height: 7px; background: #2a2f3c; border-radius: 99px; overflow: hidden; }
+    .bar i { display: block; height: 100%; background: var(--amber); }
+    .bar i.interaction { background: var(--green); }
+    .bar i.object { background: var(--blue); }
+    .status { color: var(--danger); min-height: 1.2em; margin: 6px 0 0; }
+    video {
+      position: fixed;
+      width: 160px;
+      height: 90px;
+      left: -2000px;
+      top: 0;
+      opacity: 0;
+      pointer-events: none;
+    }
+    @media (max-height: 860px) {
+      .dock .hint { display: none; }
+    }
+    @media (max-width: 760px) {
+      header p { display: none; }
+      .shell { grid-template-columns: 1fr; }
+      aside { border-right: 0; border-bottom: 1px solid var(--line); max-height: 132px; }
+      .dock { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>AVA analysis desk</h1>
+    <p>Speed, smoothness, resolution, and zoom on the labeled clips.</p>
+  </header>
+  <div class="shell">
+    <aside>
+      <h2>Clips</h2>
+      <div id="clips"></div>
+      <div class="stats">
+        <h2>Label census</h2>
+        <div class="kpis" id="kpis"></div>
+        <h2>Most common actions</h2>
+        <div id="bars"></div>
+        <p class="hint" id="census-note">Train labels. Pose, person interaction, and object action can share one box.</p>
+      </div>
+    </aside>
+    <div class="main">
+      <div class="stage-wrap" id="stage">
+        <div class="frame" id="frame">
+          <canvas id="view" width="1280" height="720"></canvas>
+        </div>
+      </div>
+      <div class="dock">
+        <div class="transport">
+          <button class="primary" id="play" type="button">Play</button>
+          <button id="back" type="button">−1 frame</button>
+          <button id="fwd" type="button">+1 frame</button>
+          <span class="time" id="time">0:00.0 / 0:00.0</span>
+          <div class="hud">
+            <span id="hud-speed">1.00×</span>
+            <span id="hud-smooth">Crisp</span>
+            <span id="hud-zoom">1.0× zoom</span>
+            <span id="hud-res">Source</span>
+          </div>
+          <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Position" />
+        </div>
+        <section>
+          <h2>Speed</h2>
+          <div class="row" id="speed-presets">
+            <button type="button" data-speed="0.25">Slow</button>
+            <button type="button" data-speed="0.5">0.5×</button>
+            <button type="button" data-speed="1" aria-pressed="true">1×</button>
+            <button type="button" data-speed="2">2×</button>
+            <button type="button" data-speed="4">Fast</button>
+          </div>
+          <label class="slider" for="speed">Playback <span class="value" id="speed-value">1.00×</span></label>
+          <input id="speed" type="range" min="0" max="1000" value="624" aria-label="Playback speed" />
+          <p class="hint">Slow holds each labeled second longer. Fast runs the shot through.</p>
+        </section>
+        <section>
+          <h2>Smoothness</h2>
+          <div class="row" id="smooth-presets">
+            <button type="button" data-smooth="0" aria-pressed="true">Crisp</button>
+            <button type="button" data-smooth="0.4">Soft</button>
+            <button type="button" data-smooth="0.75">Smooth</button>
+          </div>
+          <label class="slider" for="smooth">Frame blend <span class="value" id="smooth-value">0%</span></label>
+          <input id="smooth" type="range" min="0" max="85" value="0" aria-label="Smoothness" />
+          <p class="hint">Higher blend keeps the previous frame, so motion trails instead of stepping.</p>
+        </section>
+        <section>
+          <h2>Resolution</h2>
+          <div class="row" id="res-presets">
+            <button type="button" data-res="480">480p</button>
+            <button type="button" data-res="720">720p</button>
+            <button type="button" data-res="1080">1080p</button>
+            <button type="button" data-res="source" aria-pressed="true">Source</button>
+          </div>
+          <p class="hint">The view is scaled to the stage. 480p is softer. Source uses the file’s own size, which does not invent detail the file never had.</p>
+        </section>
+        <section>
+          <h2>Zoom</h2>
+          <div class="row">
+            <button type="button" id="zoom-out">−</button>
+            <button type="button" data-zoom="1">1×</button>
+            <button type="button" data-zoom="2">2×</button>
+            <button type="button" data-zoom="4">4×</button>
+            <button type="button" id="zoom-in">+</button>
+          </div>
+          <label class="slider" for="zoom">Magnification <span class="value" id="zoom-value">1.0×</span></label>
+          <input id="zoom" type="range" min="100" max="600" value="100" aria-label="Zoom" />
+          <p class="hint">Scroll to zoom toward the pointer. Drag to pan. Double-click resets.</p>
+        </section>
+      </div>
+      <p class="readout" id="readout">Loading clip…</p>
+      <p class="status" id="status"></p>
+    </div>
+  </div>
+  <video id="video" playsinline loop preload="auto"></video>
+  <script>
+    const CLIPS = [
+      { id: "dance", title: "Dance", res: "1080p", low: false, people: 14, labels: 43, fps: 12, file: "../ava/preview/hq-dance.mp4", note: "YouTube copy, 1920×1080" },
+      { id: "crowd", title: "Crowd", res: "720p", low: false, people: 9, labels: 29, fps: 12, file: "../ava/preview/hq-crowd.mp4", note: "YouTube copy, 1280×720" },
+      { id: "market", title: "Market", res: "720p", low: false, people: 11, labels: 28, fps: 12, file: "../ava/preview/hq-group.mp4", note: "YouTube copy, 960×720" },
+      { id: "montage", title: "Three scenes", res: "1080p", low: false, fps: 12, file: "../ava/preview/hq-examples.mp4", note: "Dance, crowd, then market" },
+      { id: "party", title: "Party", res: "480p", low: true, people: 10, labels: 38, fps: 10, file: "../ava/preview/party.mp4", note: "AVA mirror" },
+      { id: "cards", title: "Card table", res: "480p", low: true, people: 11, labels: 29, fps: 10, file: "../ava/preview/board-game.mp4", note: "AVA mirror" },
+      { id: "ride", title: "Desert ride", res: "480p", low: true, people: 11, labels: 25, fps: 10, file: "../ava/preview/ride.mp4", note: "AVA mirror" },
+      { id: "grab", title: "Group", res: "480p", low: true, people: 8, labels: 25, fps: 10, file: "../ava/preview/group.mp4", note: "AVA mirror" },
+      { id: "dinner", title: "Dinner", res: "480p", low: true, people: 2, fps: 8, file: "../ava/preview/ava_how_it_works.mp4", note: "Two-person conversation" },
+      { id: "busy", title: "Crowded cut", res: "480p", low: true, fps: 10, file: "../ava/preview/overwhelming.mp4", note: "Four mirror scenes" }
+    ];
+
+    const video = document.getElementById("video");
+    const canvas = document.getElementById("view");
+    const ctx = canvas.getContext("2d", { alpha: false });
+    const raw = document.createElement("canvas");
+    const rctx = raw.getContext("2d", { alpha: false });
+    const history = document.createElement("canvas");
+    const hctx = history.getContext("2d", { alpha: false });
+    const stage = document.getElementById("stage");
+
+    let clip = CLIPS[0];
+    let speed = 1;
+    let smoothness = 0;
+    let resolution = "source";
+    let zoom = 1;
+    let panX = 0.5;
+    let panY = 0.5;
+    let haveHistory = false;
+    let seeking = false;
+    let dragging = false;
+    let lastX = 0;
+    let lastY = 0;
+
+    const playBtn = document.getElementById("play");
+    const speedInput = document.getElementById("speed");
+    const smoothInput = document.getElementById("smooth");
+    const zoomInput = document.getElementById("zoom");
+    const seekInput = document.getElementById("seek");
+
+    function clamp(n, a, b) { return Math.max(a, Math.min(b, n)); }
+    function speedFromSlider(t) {
+      const min = Math.log(0.1);
+      const max = Math.log(4);
+      return Math.exp(min + (t / 1000) * (max - min));
+    }
+    function sliderFromSpeed(s) {
+      const min = Math.log(0.1);
+      const max = Math.log(4);
+      return Math.round(((Math.log(clamp(s, 0.1, 4)) - min) / (max - min)) * 1000);
+    }
+    function clock(t) {
+      if (!Number.isFinite(t)) t = 0;
+      const m = Math.floor(t / 60);
+      const s = (t % 60).toFixed(1).padStart(4, "0");
+      return m + ":" + s;
+    }
+
+    function renderClips() {
+      const root = document.getElementById("clips");
+      root.innerHTML = "";
+      CLIPS.forEach((item) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "clip" + (item === clip ? " active" : "");
+        btn.dataset.id = item.id;
+        const people = item.people ? item.people + " people" : item.note;
+        const labels = item.labels ? item.labels + " labels" : "";
+        btn.innerHTML =
+          "<b>" + item.title + "</b><span class='badge" + (item.low ? " low" : "") + "'>" + item.res + "</span>" +
+          "<span class='meta'>" + people + (labels ? " · " + labels : "") + "</span>";
+        btn.addEventListener("click", () => selectClip(item));
+        root.appendChild(btn);
+      });
+    }
+
+    function selectClip(item) {
+      clip = item;
+      zoom = 1;
+      panX = 0.5;
+      panY = 0.5;
+      haveHistory = false;
+      zoomInput.value = "100";
+      renderClips();
+      document.getElementById("status").textContent = "";
+      video.src = item.file;
+      video.load();
+      applySpeed();
+      const started = video.play();
+      if (started) started.catch(() => {
+        document.getElementById("status").textContent = "Press Play to start this clip.";
+      });
+      syncHud();
+    }
+
+    function outputSize() {
+      const vw = video.videoWidth || 1280;
+      const vh = video.videoHeight || 720;
+      if (resolution === "source") return { w: vw, h: vh };
+      const h = Number(resolution);
+      const w = Math.max(2, Math.round(h * vw / vh));
+      return { w, h };
+    }
+
+    function ensureSize() {
+      const size = outputSize();
+      if (canvas.width !== size.w || canvas.height !== size.h) {
+        canvas.width = size.w;
+        canvas.height = size.h;
+        raw.width = size.w;
+        raw.height = size.h;
+        history.width = size.w;
+        history.height = size.h;
+        haveHistory = false;
+      }
+      fitCanvas();
+    }
+
+    function fitCanvas() {
+      const bounds = stage.getBoundingClientRect();
+      const aspect = canvas.width / canvas.height;
+      let dw = bounds.width;
+      let dh = dw / aspect;
+      if (dh > bounds.height) {
+        dh = bounds.height;
+        dw = dh * aspect;
+      }
+      canvas.style.width = Math.max(1, Math.floor(dw)) + "px";
+      canvas.style.height = Math.max(1, Math.floor(dh)) + "px";
+    }
+
+    function clampPan() {
+      const vw = video.videoWidth || 1;
+      const vh = video.videoHeight || 1;
+      const viewW = vw / zoom;
+      const viewH = vh / zoom;
+      panX = clamp(panX, viewW / (2 * vw), (vw - viewW / 2) / vw);
+      panY = clamp(panY, viewH / (2 * vh), (vh - viewH / 2) / vh);
+    }
+
+    function sourcePoint(u, v) {
+      const vw = video.videoWidth;
+      const vh = video.videoHeight;
+      const viewW = vw / zoom;
+      const viewH = vh / zoom;
+      let sx = panX * vw - viewW / 2;
+      let sy = panY * vh - viewH / 2;
+      sx = clamp(sx, 0, Math.max(0, vw - viewW));
+      sy = clamp(sy, 0, Math.max(0, vh - viewH));
+      return { x: (sx + u * viewW) / vw, y: (sy + v * viewH) / vh };
+    }
+
+    function sample() {
+      if (video.readyState < 2 || !video.videoWidth) return false;
+      ensureSize();
+      clampPan();
+      const vw = video.videoWidth;
+      const vh = video.videoHeight;
+      const viewW = vw / zoom;
+      const viewH = vh / zoom;
+      let sx = panX * vw - viewW / 2;
+      let sy = panY * vh - viewH / 2;
+      sx = clamp(sx, 0, Math.max(0, vw - viewW));
+      sy = clamp(sy, 0, Math.max(0, vh - viewH));
+      rctx.imageSmoothingEnabled = true;
+      rctx.imageSmoothingQuality = "high";
+      rctx.drawImage(video, sx, sy, viewW, viewH, 0, 0, raw.width, raw.height);
+      return true;
+    }
+
+    function present(useBlend) {
+      const amount = useBlend ? smoothness : 0;
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      if (amount < 0.02 || !haveHistory) {
+        ctx.drawImage(raw, 0, 0);
+      } else {
+        ctx.globalAlpha = 1 - amount;
+        ctx.drawImage(raw, 0, 0);
+        ctx.globalAlpha = amount;
+        ctx.drawImage(history, 0, 0);
+        ctx.globalAlpha = 1;
+      }
+      hctx.drawImage(canvas, 0, 0);
+      haveHistory = true;
+    }
+
+    function redrawStill() {
+      if (sample()) present(false);
+      syncHud();
+    }
+
+    function applySpeed() {
+      video.playbackRate = speed;
+      video.defaultPlaybackRate = speed;
+    }
+
+    function setSpeed(next, fromSlider) {
+      speed = clamp(next, 0.1, 4);
+      if (!fromSlider) speedInput.value = String(sliderFromSpeed(speed));
+      document.querySelectorAll("#speed-presets button").forEach((btn) => {
+        btn.setAttribute("aria-pressed", String(Math.abs(Number(btn.dataset.speed) - speed) < 0.021));
+      });
+      applySpeed();
+      syncHud();
+    }
+
+    function setSmooth(next, fromSlider) {
+      smoothness = clamp(next, 0, 0.85);
+      if (!fromSlider) smoothInput.value = String(Math.round(smoothness * 100));
+      document.querySelectorAll("#smooth-presets button").forEach((btn) => {
+        btn.setAttribute("aria-pressed", String(Math.abs(Number(btn.dataset.smooth) - smoothness) < 0.021));
+      });
+      syncHud();
+    }
+
+    function setResolution(next) {
+      resolution = next;
+      haveHistory = false;
+      document.querySelectorAll("#res-presets button").forEach((btn) => {
+        btn.setAttribute("aria-pressed", String(btn.dataset.res === next));
+      });
+      redrawStill();
+    }
+
+    function setZoom(next, anchor) {
+      const rect = canvas.getBoundingClientRect();
+      const u = anchor ? anchor.u : 0.5;
+      const v = anchor ? anchor.v : 0.5;
+      const point = video.videoWidth ? sourcePoint(u, v) : { x: panX, y: panY };
+      zoom = clamp(next, 1, 6);
+      if (video.videoWidth) {
+        const viewW = video.videoWidth / zoom;
+        const viewH = video.videoHeight / zoom;
+        panX = point.x + (viewW / video.videoWidth) * (0.5 - u);
+        panY = point.y + (viewH / video.videoHeight) * (0.5 - v);
+        clampPan();
+      }
+      zoomInput.value = String(Math.round(zoom * 100));
+      haveHistory = false;
+      redrawStill();
+    }
+
+    function syncHud() {
+      document.getElementById("hud-speed").textContent = speed.toFixed(2) + "×";
+      document.getElementById("speed-value").textContent = speed.toFixed(2) + "×";
+      const pct = Math.round(smoothness * 100);
+      document.getElementById("hud-smooth").textContent = pct === 0 ? "Crisp" : "Blend " + pct + "%";
+      document.getElementById("smooth-value").textContent = pct + "%";
+      document.getElementById("hud-zoom").textContent = zoom.toFixed(1) + "× zoom";
+      document.getElementById("zoom-value").textContent = zoom.toFixed(1) + "×";
+      const resLabel = resolution === "source" ? "Source" : resolution + "p";
+      document.getElementById("hud-res").textContent = resLabel;
+      const file = video.videoWidth ? (video.videoWidth + "×" + video.videoHeight) : "…";
+      const windowW = video.videoWidth ? Math.round(video.videoWidth / zoom) : 0;
+      const windowH = video.videoHeight ? Math.round(video.videoHeight / zoom) : 0;
+      document.getElementById("readout").textContent =
+        clip.title + " · file " + file + " · drawing " + canvas.width + "×" + canvas.height +
+        (windowW ? " · window " + windowW + "×" + windowH : "");
+      const dur = video.duration;
+      document.getElementById("time").textContent = clock(video.currentTime) + " / " + clock(dur);
+      if (!seeking && Number.isFinite(dur) && dur > 0) {
+        seekInput.value = String(Math.round((video.currentTime / dur) * 1000));
+      }
+      playBtn.textContent = video.paused ? "Play" : "Pause";
+    }
+
+    function step(dir) {
+      video.pause();
+      const fps = clip.fps || 12;
+      const dur = Number.isFinite(video.duration) ? video.duration : Infinity;
+      video.currentTime = clamp(video.currentTime + dir / fps, 0, dur);
+    }
+
+    document.getElementById("speed-presets").addEventListener("click", (e) => {
+      const btn = e.target.closest("button");
+      if (btn) setSpeed(Number(btn.dataset.speed));
+    });
+    document.getElementById("smooth-presets").addEventListener("click", (e) => {
+      const btn = e.target.closest("button");
+      if (btn) setSmooth(Number(btn.dataset.smooth));
+    });
+    document.getElementById("res-presets").addEventListener("click", (e) => {
+      const btn = e.target.closest("button");
+      if (btn) setResolution(btn.dataset.res);
+    });
+    document.querySelector(".dock").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-zoom]");
+      if (btn) setZoom(Number(btn.dataset.zoom));
+    });
+
+    speedInput.addEventListener("input", () => setSpeed(speedFromSlider(Number(speedInput.value)), true));
+    smoothInput.addEventListener("input", () => setSmooth(Number(smoothInput.value) / 100, true));
+    zoomInput.addEventListener("input", () => setZoom(Number(zoomInput.value) / 100));
+    document.getElementById("zoom-in").addEventListener("click", () => setZoom(zoom * 1.25));
+    document.getElementById("zoom-out").addEventListener("click", () => setZoom(zoom / 1.25));
+
+    playBtn.addEventListener("click", () => {
+      if (video.paused) {
+        applySpeed();
+        video.play().catch(() => {
+          document.getElementById("status").textContent = "The browser blocked playback. Press Play again.";
+        });
+      } else {
+        video.pause();
+      }
+      syncHud();
+    });
+    document.getElementById("back").addEventListener("click", () => step(-1));
+    document.getElementById("fwd").addEventListener("click", () => step(1));
+
+    seekInput.addEventListener("pointerdown", () => { seeking = true; });
+    seekInput.addEventListener("pointerup", () => { seeking = false; });
+    seekInput.addEventListener("input", () => {
+      if (!Number.isFinite(video.duration)) return;
+      haveHistory = false;
+      video.currentTime = (Number(seekInput.value) / 1000) * video.duration;
+    });
+
+    canvas.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const rect = canvas.getBoundingClientRect();
+      const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+      setZoom(zoom * factor, {
+        u: (e.clientX - rect.left) / rect.width,
+        v: (e.clientY - rect.top) / rect.height
+      });
+    }, { passive: false });
+
+    canvas.addEventListener("pointerdown", (e) => {
+      dragging = true;
+      canvas.classList.add("dragging");
+      canvas.setPointerCapture(e.pointerId);
+      lastX = e.clientX;
+      lastY = e.clientY;
+    });
+    canvas.addEventListener("pointermove", (e) => {
+      if (!dragging || !video.videoWidth) return;
+      const rect = canvas.getBoundingClientRect();
+      panX -= ((e.clientX - lastX) / rect.width) * (1 / zoom);
+      panY -= ((e.clientY - lastY) / rect.height) * (1 / zoom);
+      lastX = e.clientX;
+      lastY = e.clientY;
+      haveHistory = false;
+      redrawStill();
+    });
+    canvas.addEventListener("pointerup", () => {
+      dragging = false;
+      canvas.classList.remove("dragging");
+    });
+    canvas.addEventListener("dblclick", () => setZoom(1));
+
+    window.addEventListener("keydown", (e) => {
+      if (e.target.closest("input")) return;
+      if (e.code === "Space") {
+        e.preventDefault();
+        playBtn.click();
+      } else if (e.code === "ArrowLeft") {
+        e.preventDefault();
+        step(-1);
+      } else if (e.code === "ArrowRight") {
+        e.preventDefault();
+        step(1);
+      } else if (e.key === "[") {
+        setSpeed(speed / 1.5);
+      } else if (e.key === "]") {
+        setSpeed(speed * 1.5);
+      } else if (e.key === "-" || e.key === "_") {
+        setZoom(zoom / 1.25);
+      } else if (e.key === "=" || e.key === "+") {
+        setZoom(zoom * 1.25);
+      } else if (e.key === "0") {
+        setZoom(1);
+      }
+    });
+
+    video.addEventListener("loadedmetadata", () => {
+      haveHistory = false;
+      applySpeed();
+      redrawStill();
+    });
+    video.addEventListener("play", () => { applySpeed(); syncHud(); });
+    video.addEventListener("pause", syncHud);
+    video.addEventListener("timeupdate", syncHud);
+    video.addEventListener("seeking", () => { haveHistory = false; });
+    video.addEventListener("seeked", redrawStill);
+    video.addEventListener("error", () => {
+      document.getElementById("status").textContent = "This clip did not load. Open the desk from the local server so the video path resolves.";
+    });
+
+    let frameLoop = false;
+    function startFrameLoop() {
+      if (frameLoop) return;
+      frameLoop = true;
+      if ("requestVideoFrameCallback" in HTMLVideoElement.prototype) {
+        const onFrame = () => {
+          if (Math.abs(video.playbackRate - speed) > 0.02) applySpeed();
+          if (!dragging && sample()) present(true);
+          syncHud();
+          video.requestVideoFrameCallback(onFrame);
+        };
+        video.requestVideoFrameCallback(onFrame);
+      } else {
+        let last = -1;
+        const tick = () => {
+          if (!dragging && video.readyState >= 2 && video.currentTime !== last) {
+            last = video.currentTime;
+            if (sample()) present(true);
+            syncHud();
+          }
+          requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      }
+    }
+    video.addEventListener("loadeddata", startFrameLoop);
+
+    window.addEventListener("resize", fitCanvas);
+
+    function loadCensus() {
+      fetch("../ava/ava_analytics.json")
+        .then((res) => {
+          if (!res.ok) throw new Error("missing");
+          return res.json();
+        })
+        .then((data) => {
+          const train = data.splits.train;
+          const kpis = [
+            [data.combined.annotation_rows, "labels"],
+            [data.combined.videos, "labeled videos"],
+            [data.combined.person_instances, "person boxes"],
+            [Math.round(data.head5_share_train * 1000) / 10 + "%", "top 5 share"]
+          ];
+          document.getElementById("kpis").innerHTML = kpis.map((item) =>
+            "<div class='kpi'><b>" + (typeof item[0] === "number" ? item[0].toLocaleString("en-US") : item[0]) +
+            "</b><span>" + item[1] + "</span></div>"
+          ).join("");
+          const top = data.actions_by_train_count.slice(0, 8);
+          const max = top[0].count;
+          document.getElementById("bars").innerHTML = top.map((action) => {
+            const kind = action.type === "PERSON_INTERACTION" ? "interaction" : (action.type === "OBJECT_MANIPULATION" ? "object" : "");
+            const short = action.name.replace(/\(.*\)/, "").trim();
+            return "<div class='bar-row'><span>" + short + "</span><div class='bar'><i class='" + kind +
+              "' style='width:" + (action.count / max * 100).toFixed(1) + "%'></i></div><span>" +
+              Math.round(action.share * 100) + "%</span></div>";
+          }).join("");
+          document.getElementById("census-note").textContent =
+            train.videos + " training videos · " + (train.multi_label_share * 100).toFixed(1) +
+            "% of boxes have two or more actions · mean " + train.mean_labels_per_instance.toFixed(2) + " labels per box.";
+        })
+        .catch(() => {
+          document.getElementById("census-note").textContent = "Census file did not load. The player still works.";
+        });
+    }
+
+    renderClips();
+    loadCensus();
+    setSpeed(1);
+    setSmooth(0);
+    selectClip(CLIPS[0]);
+    syncHud();
+  </script>
+</body>
+</html>

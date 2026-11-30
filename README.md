@@ -19,8 +19,19 @@ This repository does not train an action detector. It counts the labels Google a
 | `ava/render_preview.py` | Draws person boxes and action names onto a 10-second preview. |
 | `docs/research-paper.md` | The write-up of the census. |
 | `docs/architecture.md` | Data model and pipeline. |
+| `dashboard/index.html` | Analysis desk: speed, smoothness, resolution, and zoom. |
 
 The 10-second labeled preview and its stills are in `ava/preview/`. The full source movie is not: it is about 219 MB, and GitHub rejects files over 100 MB. The raw train and validation CSVs are downloaded from the public mirror rather than stored here.
+
+## Analysis desk
+
+Open the labeled clips in a player you can operate. Slow and fast change playback speed. Smoothness blends the previous frame into the current one. Resolution redraws the same picture at 480p, 720p, 1080p, or the file’s own size. Zoom and drag inspect a person box.
+
+```powershell
+python -m http.server 8765
+```
+
+Then open [http://127.0.0.1:8765/dashboard/](http://127.0.0.1:8765/dashboard/).
 
 ## Examples
 
