@@ -20,7 +20,29 @@ This repository does not train an action detector. It counts the labels Google a
 | `docs/research-paper.md` | The write-up of the census. |
 | `docs/architecture.md` | Data model and pipeline. |
 
-The movie file and the rendered preview are not in git. The raw annotation CSVs are not either. Both are downloaded from the public AVA mirror.
+The 10-second labeled preview and its stills are in `ava/preview/`. The full source movie is not: it is about 219 MB, and GitHub rejects files over 100 MB. The raw train and validation CSVs are downloaded from the public mirror rather than stored here.
+
+## Examples
+
+Ten seconds from training clip `zlVkeKC6Ha8`, starting at 16:57. Each box is one person. The words are the actions marked for that second.
+
+[Play the labeled clip](ava/preview/ava_how_it_works.mp4) · [open it in a browser page](ava/preview/play.html)
+
+Start, t = 1,017 s. Left: sit, touch, listen, talk. Right: sit, eat, listen, watch.
+
+![Two people at a table, labeled at 1017 seconds](ava/preview/frame_000.jpg)
+
+Middle of the clip, t = 1,022 s. The pose stays. The social and object labels move.
+
+![Same two people at 1022 seconds](ava/preview/frame_040.jpg)
+
+Late in the clip, t = 1,023 s.
+
+![Same two people at 1023 seconds](ava/preview/frame_048.jpg)
+
+Last frame of the preview, t = 1,026.9 s.
+
+![Last frame of the labeled preview](ava/preview/frame_079.jpg)
 
 ## Reproduce the census
 

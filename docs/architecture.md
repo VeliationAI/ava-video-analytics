@@ -95,7 +95,7 @@ The source clip is about 47 minutes at 640×480 and 30 fps. The annotated timest
 
 - No detector, no training loop, and no mean average precision. The paper reports the label distribution, not model accuracy.
 - The full video mirror is about 212 GB across 430 files. Only one clip is downloaded, and only to a temp directory.
-- Rendered frames are gitignored because they are frames of a movie.
+- The 10-second labeled preview and four stills are in `ava/preview/`. The full source movie stays out of git because it is larger than GitHub's 100 MB file limit.
 
 ## How to read a result back to a row
 
