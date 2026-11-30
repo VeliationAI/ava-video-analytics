@@ -190,6 +190,15 @@ const GAYATRI_STEPS = verse([
   [N("i", "धि", "dhi", 0.3, 1800), N("o", "यो", "yo", 0.36), N("o", "यो", "yo", 0.36), N("a", "नः", "naḥ", 0.4, 1400), N("a", "प्र", "pra", 0.32, 800), N("o", "चो", "co", 0.36, 3200), N("a", "द", "da", 0.28, 2000), N("aa", "यात्", "yāt", 0.55)]
 ]);
 
+const GAYATRI_VOICE = "https://upload.wikimedia.org/wikipedia/commons/transcoded/e/e4/Gayatri_Mantra_as_it_is_2021_02_13_05_48_%2B.wav/Gayatri_Mantra_as_it_is_2021_02_13_05_48_%2B.wav.mp3";
+
+const GAYATRI_VOICE_STEPS = [
+  { kind: "a", tone: "vowel", script: "ॐ", label: "om", dur: 5.9, line: 0, f1: 520, f2: 1200, pitch: 140 },
+  { kind: "a", tone: "vowel", script: "तत्", label: "tat", dur: 5.85, line: 1, f1: 500, f2: 1400, pitch: 140 },
+  { kind: "a", tone: "vowel", script: "भर्", label: "bhar", dur: 5.5, line: 2, f1: 480, f2: 1300, pitch: 138 },
+  { kind: "i", tone: "vowel", script: "धि", label: "dhi", dur: 5.02, line: 3, f1: 360, f2: 1900, pitch: 136 }
+];
+
 const SARVE_STEPS = verse([
   [N("a", "सर्", "sar", 0.34, 4600), N("e", "वे", "ve", 0.36), N("a", "भ", "bha", 0.3, 700), N("a", "वन्", "van", 0.34), N("u", "तु", "tu", 0.32, 4200), N("u", "सु", "su", 0.3), N("i", "खि", "khi", 0.32, 2000), N("a", "नः", "naḥ", 0.48, 1400)],
   [N("a", "सर्", "sar", 0.34, 4600), N("e", "वे", "ve", 0.34), N("a", "सन्", "san", 0.34), N("u", "तु", "tu", 0.3, 4200), N("i", "नि", "ni", 0.28, 1400), N("aa", "रा", "rā", 0.42), N("a", "म", "ma", 0.28), N("aa", "याः", "yāḥ", 0.52)],
@@ -268,13 +277,15 @@ const SOUNDS = [
     ipa: "clarity",
     recipe: "chant",
     view: "chant",
-    steps: GAYATRI_STEPS,
+    voice: GAYATRI_VOICE,
+    steps: GAYATRI_VOICE_STEPS,
     lines: [
       "ॐ भूर्भुवः स्वः।",
-      "तत्सवितुर्वरेण्यं भर्गो देवस्य धीमहि।",
+      "तत्सवितुर्वरेण्यं",
+      "भर्गो देवस्य धीमहि।",
       "धियो यो नः प्रचोदयात्॥"
     ],
-    meaning: "May the divine light we meditate on illuminate thought and guide it toward wisdom.",
+    meaning: "May the divine light we meditate on illuminate thought and guide it toward wisdom. This button plays a real voice, not the synthesizer: Rameshvar’s public-domain pronunciation (CC0, Wikimedia Commons), pitched around 140 Hz, with a breath between the four parts.",
     lead: CHANT_LIMIT,
     effects: CHANT_EFFECTS
   },
