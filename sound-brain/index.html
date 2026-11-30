@@ -200,8 +200,9 @@
     .lead { margin: 0 0 8px; }
     .verse { font-size: 18px; line-height: 1.7; margin: 0 0 8px; }
     .verse > span, .verse .row { display: block; }
-    .verse .word { display: inline; margin-right: 0.35em; }
-    .verse span.now, .verse .word.now { color: var(--path); font-weight: 650; }
+    .verse .word, .verse .char { display: inline; }
+    .verse .char.gap { margin-left: 0.4em; }
+    .verse span.now, .verse .word.now, .verse .char.now { color: var(--path); font-weight: 650; }
     .effect {
       border-top: 1px solid var(--line);
       padding: 8px 0;
@@ -362,7 +363,7 @@
       const verse = current.words
         ? "<p class='verse' id='verse'>" + current.words.reduce(function (rows, word, index) {
           if (!rows[word.line]) rows[word.line] = [];
-          rows[word.line].push("<span class='word' data-word='" + index + "'>" + word.script + "</span>");
+          rows[word.line].push("<span class='char" + (word.gap ? " gap" : "") + "' data-word='" + index + "'>" + word.script + "</span>");
           return rows;
         }, []).filter(Boolean).map(function (parts) {
           return "<span class='row'>" + parts.join(" ") + "</span>";
@@ -923,7 +924,7 @@
       const name = document.getElementById("glyph-name");
       if (phase) {
         mark.textContent = phase.script;
-        mark.style.fontSize = phase.script && phase.script.length > 2 ? "26px" : "40px";
+        mark.style.fontSize = "40px";
         name.textContent = phase.label;
       } else if (!view) {
         mark.textContent = current.script;

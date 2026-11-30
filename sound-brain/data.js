@@ -209,20 +209,72 @@ const GAYATRI_WORDS = [
   ["प्रचोदयात्", "pracodayāt", 3, 22.27]
 ];
 
-const GAYATRI_VOICE_STEPS = GAYATRI_WORDS.map(function (word, index, words) {
-  const start = index === 0 ? 0 : words[index - 1][3];
-  return {
-    kind: "a",
-    tone: "vowel",
-    script: word[0],
-    label: word[1],
-    line: word[2],
-    word: index,
-    dur: Math.round((word[3] - start) * 1000) / 1000,
-    f1: 500,
-    f2: 1400,
-    pitch: 140
-  };
+function gayatriAksharas(text) {
+  const marks = /[\u093E-\u094C\u0900-\u0903\u093C\u0951-\u0952]/;
+  const parts = [];
+  let buf = "";
+  Array.from(text).forEach(function (ch) {
+    if (!buf) {
+      buf = ch;
+      return;
+    }
+    if (marks.test(ch) || ch === "\u094D" || buf.endsWith("\u094D")) {
+      buf += ch;
+      return;
+    }
+    parts.push(buf);
+    buf = ch;
+  });
+  if (buf) parts.push(buf);
+  return parts;
+}
+
+function gayatriKind(text) {
+  if (text === "ॐ") return "om";
+  if (/[ंँ]$/.test(text) || text.indexOf("म") === 0) return "m";
+  if (/ः$/.test(text) || /^[शषस]/.test(text)) return "hiss";
+  if (/[िी]/.test(text) || text === "इ" || text === "ई") return "i";
+  if (/[ुूोौ]/.test(text) || text === "उ" || text === "ऊ" || text === "ओ" || text === "औ") return "u";
+  if (/[ेै]/.test(text) || text === "ए" || text === "ऐ") return "i";
+  return "a";
+}
+
+const GAYATRI_CHARS = [];
+const GAYATRI_VOICE_STEPS = [];
+GAYATRI_WORDS.forEach(function (word, wordIndex, words) {
+  const start = wordIndex === 0 ? 0 : words[wordIndex - 1][3];
+  const pieces = gayatriAksharas(word[0]);
+  let used = 0;
+  pieces.forEach(function (piece, pieceIndex) {
+    const left = word[3] - start - used;
+    const dur = pieceIndex === pieces.length - 1
+      ? Math.round(left * 1000) / 1000
+      : Math.round((left / (pieces.length - pieceIndex)) * 1000) / 1000;
+    used += dur;
+    const charIndex = GAYATRI_CHARS.length;
+    GAYATRI_CHARS.push({
+      script: piece,
+      line: word[2],
+      gap: pieceIndex === 0 && wordIndex > 0 && words[wordIndex - 1][2] === word[2]
+    });
+    const kind = gayatriKind(piece);
+    if (kind === "om") {
+      const hum = Math.round(dur * 0.45 * 1000) / 1000;
+      GAYATRI_VOICE_STEPS.push({
+        kind: "u", tone: "vowel", script: "ॐ", label: "o", line: word[2], word: charIndex,
+        dur: Math.round((dur - hum) * 1000) / 1000, f1: 500, f2: 840, pitch: 140
+      });
+      GAYATRI_VOICE_STEPS.push({
+        kind: "m", tone: "nasal", script: "ॐ", label: "m", line: word[2], word: charIndex,
+        dur: hum, f1: 280, f2: 900, pitch: 124
+      });
+      return;
+    }
+    GAYATRI_VOICE_STEPS.push({
+      kind: kind, tone: kind === "m" ? "nasal" : "vowel", script: piece, label: piece,
+      line: word[2], word: charIndex, dur: dur, f1: 500, f2: 1400, pitch: 140
+    });
+  });
 });
 
 const SARVE_STEPS = verse([
@@ -305,7 +357,7 @@ const SOUNDS = [
     view: "chant",
     voice: GAYATRI_VOICE,
     steps: GAYATRI_VOICE_STEPS,
-    words: GAYATRI_WORDS.map(function (word) { return { script: word[0], line: word[2] }; }),
+    words: GAYATRI_CHARS,
     lines: [
       "ॐ भूर्भुवः स्वः।",
       "तत्सवितुर्वरेण्यं",
