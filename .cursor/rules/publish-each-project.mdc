@@ -1,0 +1,19 @@
+---
+description: Push each finished project to its own GitHub repo and deploy it on Render
+alwaysApply: true
+---
+
+# Publish when the work is finished
+
+When a change to one of these projects is finished, push that project's own GitHub repository and deploy its Render site in the open-source workspace `tea-d8l4mjcm0tmc738se2v0`. Do this without waiting to be asked again.
+
+Keep the projects apart. Do not commit one project's files into another's repository.
+
+- Video census: https://github.com/VeliationAI/ava-video-analytics and https://ava-analysis-desk.onrender.com (`srv-dc6f5q56e07s73dpfedg`)
+- Sound: https://github.com/VeliationAI/sound-listening-brain and https://sound-brain.onrender.com (`srv-dc73s1eq1p3s73dtnagg`)
+- Food: https://github.com/VeliationAI/brain-food and https://brain-food-rp8i.onrender.com (`srv-dc74175g1s2s73adnvu0`)
+- Radiation: https://github.com/VeliationAI/radiation-health — deploy the static site created for this repo
+
+Auto-deploy often does not start after a push. If no deploy appears, trigger one. Confirm the live page before saying it is deployed.
+
+Git commits use author `Veliation AI` and `204480999+VeliationAI@users.noreply.github.com` for one command only. Do not change git config.
