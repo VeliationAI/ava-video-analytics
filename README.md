@@ -37,7 +37,7 @@ The hosted desk is [https://ava-analysis-desk.onrender.com/](https://ava-analysi
 
 ## Sound and the listening brain
 
-`sound-brain/` is a separate page. It plays synthesized syllables and five Sanskrit shlokas on a top view of the two hemispheres. It is not part of the AVA census, and it is not a medical claim.
+That desk is its own repository: [VeliationAI/sound-listening-brain](https://github.com/VeliationAI/sound-listening-brain). It is not part of the AVA census, and it is not a medical claim.
 
 The hosted page is [https://sound-listening-brain.onrender.com/](https://sound-listening-brain.onrender.com/).
 
