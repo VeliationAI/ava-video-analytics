@@ -13,6 +13,7 @@ Keep the projects apart. Do not commit one project's files into another's reposi
 - Sound: https://github.com/VeliationAI/sound-listening-brain and https://sound-brain.onrender.com (`srv-dc73s1eq1p3s73dtnagg`)
 - Food: https://github.com/VeliationAI/brain-food and https://brain-food-rp8i.onrender.com (`srv-dc74175g1s2s73adnvu0`)
 - Radiation: https://github.com/VeliationAI/radiation-health and https://radiation-health.onrender.com (`srv-dc74foflk1mc739g7qlg`)
+- Meditation: https://github.com/VeliationAI/meditation-brain and https://meditation-brain.onrender.com (`srv-dc9mrgu8bjmc73fm3rv0`)
 
 Auto-deploy often does not start after a push. If no deploy appears, trigger one. Confirm the live page before saying it is deployed.
 
